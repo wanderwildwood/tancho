@@ -13,12 +13,18 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.mudita.mmd.components.divider.HorizontalDividerMMD
 import com.mudita.mmd.components.text.TextMMD
 
@@ -48,6 +54,11 @@ enum class Destination(val label: Int, val target: Class<out Activity>) {
 @Composable
 fun DestinationRowCompose(current: Destination) {
     val context = LocalContext.current
+    // A quarter of the row is narrow: in a large, wide phone font all four words take one smaller
+    // size together, rather than the longest breaking in the middle. Never under 16 dp.
+    val usual = MaterialTheme.typography.labelLarge.fontSize
+    val floor = with(LocalDensity.current) { 16.dp.toSp() }.value
+    var size by remember(usual) { mutableStateOf(usual) }
     HorizontalDividerMMD()
     Row(
         modifier = Modifier.fillMaxWidth(),
@@ -63,12 +74,16 @@ fun DestinationRowCompose(current: Destination) {
                     .weight(1f)
                     .heightIn(min = 48.dp)
                     .then(if (here) Modifier else Modifier.clickable { context.open(destination) })
-                    .padding(vertical = 14.dp),
+                    .padding(horizontal = 2.dp, vertical = 14.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 TextMMD(
                     text = stringResource(destination.label),
                     style = MaterialTheme.typography.labelLarge,
+                    fontSize = size,
+                    maxLines = 1,
+                    softWrap = false,
+                    onTextLayout = { if (it.hasVisualOverflow && size.value > floor) size = maxOf(size.value * 0.95f, floor).sp },
                     fontWeight = if (here) FontWeight.Bold else FontWeight.Normal,
                 )
             }
