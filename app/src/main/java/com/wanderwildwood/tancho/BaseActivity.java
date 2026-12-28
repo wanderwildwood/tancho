@@ -14,6 +14,8 @@ public class BaseActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        // The volume buttons set the sound this app plays, also while nothing is playing.
+        setVolumeControlStream(android.media.AudioManager.STREAM_MUSIC);
         applyTheme();
     }
 
