@@ -132,7 +132,7 @@ fun SettingsScreen(
                     onCheckedChange = { settings.photoWhileListening = it },
                 )
             }
-            item {
+            if (DarkMode.ownSwitch(context)) item {
                 SwitchRow(
                     label = stringResource(R.string.settings_dark),
                     checked = DarkMode.on,
