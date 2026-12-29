@@ -109,11 +109,12 @@ fun ListeningScreen(
         // most of the space back anyway.
         if (showPhoto) PhotoBand(assetId = photoAssetId)
         Row(
-            // 48 and 8 on each side: as tall as a title bar (64), so the line under it lies
-            // where it does in every other app.
+            // As tall as a title bar (64), so the line under it lies where it does in every
+            // other app. Said as one height: 48 and twice 8 round to a pixel more.
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 8.dp),
+                .heightIn(min = 64.dp)
+                .padding(horizontal = 16.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
