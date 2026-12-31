@@ -35,7 +35,7 @@
     <string name="summary_list_repeats">List a bird heard over and over as one line for the run, or as every hearing with its own time.</string>
     <string name="summary_settings_audiosource">Which microphone input to record from. Unprocessed is the rawest, and the one the recognizer expects.</string>
     <string name="summary_settings_threshold">How sure the recognizer has to be before a bird is written down. Lower catches more, and is wrong more often.</string>
-    <string name="summary_settings_highpass">Throw away everything below this pitch before listening, against traffic or wind. 0 leaves the sound alone.</string>
+    <string name="summary_settings_highpass">Throw away everything below this pitch before listening, against traffic or wind. Off leaves the sound alone.</string>
     <string name="summary_bluetooth_connection">Take the audio from a connected Bluetooth microphone rather than from the phone itself.</string>
     <string name="summary_manual_location">Give a fixed latitude and longitude instead of using GPS. With this on the app never asks for location permission at all.</string>
     <string name="photo_while_listening">Photo while listening</string>
@@ -82,7 +82,7 @@
     <string name="backup_failed">The backup could not be saved there.</string>
     <string name="backup_saved">Backup saved.</string>
     <string name="close">Close</string>
-    <!-- The recogniser's threshold in settings. %1$s is a whole number from the list the row cycles through, e.g. 30 -->
+    <!-- The recogniser's threshold in settings. %1$s is a whole number from the list of choices, e.g. 30 -->
     <string name="settings_threshold_value">%1$s%%</string>
     <!-- The high-pass filter in settings. %1$s is a whole number of hertz, e.g. 200 -->
     <string name="settings_highpass_value">%1$s Hz</string>
@@ -164,4 +164,13 @@
     <string name="settings_dark">Dark mode</string>
     <string name="page_arrow_previous">Previous page</string>
     <string name="page_arrow_next">Next page</string>
+    <string name="settings_microphone">Microphone</string>
+    <string name="settings_sureness">How sure it must be</string>
+    <string name="settings_low_sounds">Leave out low sounds</string>
+    <string name="settings_low_sounds_warning">Low calls may be missed</string>
+    <string name="settings_location">Location</string>
+    <string name="settings_location_phone">From the phone</string>
+    <string name="settings_off">Off</string>
+    <string name="settings_on">On</string>
+    <string name="settings_explain">Read about it</string>
 </resources>

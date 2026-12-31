@@ -1,13 +1,9 @@
 package com.wanderwildwood.tancho
 
-import android.content.Intent
-import android.net.Uri
-import android.widget.Toast
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -17,45 +13,30 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.toggleableState
-import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import com.mudita.mmd.components.buttons.OutlinedButtonMMD
-import com.mudita.mmd.components.switcher.SwitchMMD
 import com.mudita.mmd.components.text.TextMMD
-import com.mudita.mmd.components.text_field.TextFieldMMD
-import com.wanderwildwood.tancho.R
 
 /**
  * Settings.
  *
  * Everything here is a tap. Upstream drew this screen with the Material preference
- * library - grey switch tracks, two sliders and a dialog - which is a different app from
- * the one the listening screen belongs to, and sliders in particular are the wrong tool on
- * a panel that repaints in tenths of a second. A setting with a handful of sensible values
- * cycles through them; a setting that is on or off is a switch; the one setting that is
- * genuinely free text is a field.
+ * library - grey switch tracks, two sliders and a dialog - and sliders in particular are the
+ * wrong tool on a panel that repaints in tenths of a second. A row is a name and the value it
+ * is on; a press opens its explanation and its choices; a setting that is on or off is a
+ * switch on the row.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -71,10 +52,12 @@ fun SettingsScreen(
     onUndoLog: () -> Unit = {},
 ) {
     val context = LocalContext.current
-    var showAbout by remember { mutableStateOf(false) }
+    var showAbout by rememberSaveable { mutableStateOf(false) }
     if (showAbout) {
         AboutDialog(onDismiss = { showAbout = false })
     }
+    var opened by rememberSaveable { mutableStateOf<Opened?>(null) }
+    opened?.let { OpenedSetting(it, settings, onDismiss = { opened = null }) }
 
     Column(modifier = Modifier.fillMaxSize()) {
         TopAppBarMMD(
@@ -86,56 +69,41 @@ fun SettingsScreen(
         // screen in the app that did not behave like the phone it is on.
         PagedColumn(modifier = Modifier.weight(1f)) {
             item {
-                ChoiceRow(
-                    label = stringResource(R.string.settings_audiosource),
+                SettingRow(
+                    label = stringResource(R.string.settings_microphone),
                     value = stringResource(settings.audioSource.label),
-                    summary = stringResource(R.string.summary_settings_audiosource),
-                    onCycle = settings::cycleAudioSource,
+                    onClick = { opened = Opened.MICROPHONE },
                 )
             }
             item {
-                // The unit travels with the number rather than sitting in brackets after the
-                // label. "Threshold [%] ... 30" was the only place on the screen that read
-                // like an instrument panel.
-                ChoiceRow(
-                    label = stringResource(R.string.settings_threshold),
+                SettingRow(
+                    label = stringResource(R.string.settings_sureness),
                     value = stringResource(R.string.settings_threshold_value, settings.threshold.toString()),
-                    summary = stringResource(R.string.summary_settings_threshold),
-                    onCycle = settings::cycleThreshold,
+                    onClick = { opened = Opened.SURENESS },
                 )
             }
             item {
-                ChoiceRow(
-                    label = stringResource(R.string.settings_highpass),
-                    value = stringResource(R.string.settings_highpass_value, settings.highPass.toString()),
-                    summary = stringResource(R.string.summary_settings_highpass),
-                    onCycle = settings::cycleHighPass,
-                )
-            }
-            item { Spacer(modifier = Modifier.height(12.dp)) }
-            item {
-
-                SwitchRow(
-                    label = stringResource(R.string.ignore_non_birds),
-                    summary = stringResource(R.string.summary_ignore_non_birds),
-                    checked = settings.ignoreNonBirds,
-                    onCheckedChange = { settings.ignoreNonBirds = it },
+                SettingRow(
+                    label = stringResource(R.string.settings_low_sounds),
+                    value = highPassText(settings.highPass),
+                    warning = if (settings.highPass > 0) stringResource(R.string.settings_low_sounds_warning) else null,
+                    onClick = { opened = Opened.LOW_SOUNDS },
                 )
             }
             item {
-                SwitchRow(
-                    label = stringResource(R.string.list_repeats),
-                    summary = stringResource(R.string.summary_list_repeats),
-                    checked = settings.listRepeats,
-                    onCheckedChange = { settings.listRepeats = it },
-                )
-            }
-            item {
-                SwitchRow(
-                    label = stringResource(R.string.photo_while_listening),
-                    summary = stringResource(R.string.summary_photo_while_listening),
-                    checked = settings.photoWhileListening,
-                    onCheckedChange = { settings.photoWhileListening = it },
+                SettingRow(
+                    label = stringResource(R.string.settings_location),
+                    value = if (settings.manualLocation) {
+                        settings.manualLocationValue
+                    } else {
+                        stringResource(R.string.settings_location_phone)
+                    },
+                    warning = if (settings.manualLocation && !settings.manualLocationIsValid) {
+                        stringResource(R.string.error_invalid_GPS)
+                    } else {
+                        null
+                    },
+                    onClick = { opened = Opened.LOCATION },
                 )
             }
             if (DarkMode.ownSwitch(context)) item {
@@ -143,6 +111,31 @@ fun SettingsScreen(
                     label = stringResource(R.string.settings_dark),
                     checked = DarkMode.on,
                     onCheckedChange = { DarkMode.set(context, it) },
+                )
+            }
+            item { Spacer(modifier = Modifier.height(12.dp)) }
+            item {
+                SwitchRow(
+                    label = stringResource(R.string.ignore_non_birds),
+                    checked = settings.ignoreNonBirds,
+                    onCheckedChange = { settings.ignoreNonBirds = it },
+                    onOpen = { opened = Opened.BIRDS_ONLY },
+                )
+            }
+            item {
+                SwitchRow(
+                    label = stringResource(R.string.list_repeats),
+                    checked = settings.listRepeats,
+                    onCheckedChange = { settings.listRepeats = it },
+                    onOpen = { opened = Opened.REPEATS },
+                )
+            }
+            item {
+                SwitchRow(
+                    label = stringResource(R.string.photo_while_listening),
+                    checked = settings.photoWhileListening,
+                    onCheckedChange = { settings.photoWhileListening = it },
+                    onOpen = { opened = Opened.PHOTO },
                 )
             }
             item {
@@ -155,21 +148,23 @@ fun SettingsScreen(
             item {
                 SwitchRow(
                     label = stringResource(R.string.save_wav),
-                    summary = stringResource(R.string.summary_save_wav),
                     checked = settings.saveWav,
                     onCheckedChange = { settings.saveWav = it },
+                    onOpen = { opened = Opened.SAVE_WAV },
                 )
             }
-            item {
-                // Both of these act on the recordings, so neither is offered when there are
-                // none to act on. A switch that is on and does nothing is worse than no switch.
-                if (settings.saveWav) {
+            // Both of these act on the recordings, so neither is offered when there are none
+            // to act on. A switch that is on and does nothing is worse than no switch.
+            if (settings.saveWav) {
+                item {
                     SwitchRow(
                         label = stringResource(R.string.show_spectrogram),
-                        summary = stringResource(R.string.summary_show_spectrogram),
                         checked = settings.showSpectrogram,
                         onCheckedChange = { settings.showSpectrogram = it },
+                        onOpen = { opened = Opened.SPECTROGRAM },
                     )
+                }
+                item {
                     SwitchRow(
                         label = stringResource(R.string.clear_recordings),
                         checked = settings.clearRecordings,
@@ -180,61 +175,25 @@ fun SettingsScreen(
             item {
                 SwitchRow(
                     label = stringResource(R.string.bluetooth_connection),
-                    summary = stringResource(R.string.summary_bluetooth_connection),
                     checked = settings.bluetooth,
                     onCheckedChange = { settings.bluetooth = it },
-                )
-            }
-            item { Spacer(modifier = Modifier.height(12.dp)) }
-            item {
-
-                SwitchRow(
-                    label = stringResource(R.string.manual_location),
-                    summary = stringResource(R.string.summary_manual_location),
-                    checked = settings.manualLocation,
-                    onCheckedChange = { settings.manualLocation = it },
+                    onOpen = { opened = Opened.BLUETOOTH },
                 )
             }
             item {
                 SwitchRow(
                     label = stringResource(R.string.share_place),
-                    summary = stringResource(R.string.summary_share_place),
                     checked = settings.sharePlace,
                     onCheckedChange = { settings.sharePlace = it },
+                    onOpen = { opened = Opened.SHARE_PLACE },
                 )
-            }
-            item {
-                if (settings.manualLocation) {
-                    TextFieldMMD(
-                        value = settings.manualLocationValue,
-                        onValueChange = { settings.manualLocationValue = it },
-                        singleLine = true,
-                        isError = !settings.manualLocationIsValid,
-                        textStyle = MaterialTheme.typography.bodyLarge,
-                        supportingText = {
-                            if (!settings.manualLocationIsValid) {
-                                TextMMD(
-                                    text = stringResource(R.string.error_invalid_GPS),
-                                    style = MaterialTheme.typography.labelSmall,
-                                )
-                            }
-                        },
-                        keyboardOptions = KeyboardOptions(
-                            keyboardType = KeyboardType.Text,
-                            imeAction = ImeAction.Done,
-                        ),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 4.dp),
-                    )
-                }
             }
             item { Spacer(modifier = Modifier.height(12.dp)) }
             item {
 
                 // The names the birds are read out under. Not "Language": the app's own words
                 // still follow the phone, and this is the only thing the row changes.
-                ValueRow(
+                SettingRow(
                     label = stringResource(R.string.bird_names),
                     value = birdNames,
                     onClick = onChooseLanguage,
@@ -287,84 +246,69 @@ fun SettingsScreen(
     }
 }
 
-/**
- * A setting with a few values, shown as the one it is on. Tapping the row moves to the
- * next and wraps, which is the whole interaction: no dialog to open, nothing to dismiss,
- * one repaint per tap.
- */
-@Composable
-private fun ChoiceRow(label: String, value: String, summary: String? = null, onCycle: () -> Unit) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onCycle)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(modifier = Modifier.weight(1f).padding(end = 16.dp)) {
-            TextMMD(text = label, style = MaterialTheme.typography.bodyLarge)
-            if (summary != null) {
-                TextMMD(text = summary, style = MaterialTheme.typography.labelSmall)
-            }
-        }
-        TextMMD(
-            text = value,
-            style = MaterialTheme.typography.bodyLarge,
-            fontWeight = FontWeight.Bold,
-        )
-    }
-}
-
-/**
- * A setting shown as the value it is on, which opens a screen to change it. It looks like
- * [ChoiceRow] and means something else: there a tap *is* the change, here it is the way to
- * the choice. Worth the second shape only where the values are too many to tap through.
- */
-@Composable
-private fun ValueRow(label: String, value: String, onClick: () -> Unit) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        TextMMD(text = label, style = MaterialTheme.typography.bodyLarge)
-        TextMMD(
-            text = value,
-            style = MaterialTheme.typography.bodyLarge,
-            fontWeight = FontWeight.Bold,
-            modifier = Modifier.padding(start = 16.dp),
-        )
-    }
+/** The settings a press opens. An enum, so the open one survives a turn and process death. */
+private enum class Opened {
+    MICROPHONE, SURENESS, LOW_SOUNDS, LOCATION,
+    BIRDS_ONLY, REPEATS, PHOTO, SAVE_WAV, SPECTROGRAM, BLUETOOTH, SHARE_PLACE,
 }
 
 @Composable
-private fun SwitchRow(
-    label: String,
-    checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit,
-    summary: String? = null,
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .semantics { role = Role.Switch; toggleableState = ToggleableState(checked) }
-            .clickable { onCheckedChange(!checked) }
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(modifier = Modifier.weight(1f).padding(end = 16.dp)) {
-            TextMMD(text = label, style = MaterialTheme.typography.bodyLarge)
-            if (summary != null) {
-                TextMMD(text = summary, style = MaterialTheme.typography.labelSmall)
-            }
-        }
-        Spacer(Modifier.width(16.dp))
-        SwitchMMD(checked = checked, onCheckedChange = onCheckedChange, modifier = Modifier.clearAndSetSemantics {})
+private fun highPassText(hertz: Int): String =
+    if (hertz == 0) stringResource(R.string.settings_off)
+    else stringResource(R.string.settings_highpass_value, hertz.toString())
+
+@Composable
+private fun OpenedSetting(opened: Opened, settings: Settings, onDismiss: () -> Unit) {
+    @Composable
+    fun onOff(@StringRes title: Int, @StringRes explanation: Int, on: Boolean, set: (Boolean) -> Unit) {
+        ChoiceDialog(
+            title = stringResource(title),
+            explanation = stringResource(explanation),
+            options = listOf(stringResource(R.string.settings_off), stringResource(R.string.settings_on)),
+            selected = if (on) 1 else 0,
+            onSelect = { set(it == 1) },
+            onDismiss = onDismiss,
+            perRow = 2,
+        )
+    }
+    when (opened) {
+        Opened.MICROPHONE -> ChoiceDialog(
+            title = stringResource(R.string.settings_microphone),
+            technical = stringResource(R.string.settings_audiosource),
+            explanation = stringResource(R.string.summary_settings_audiosource),
+            options = AudioSource.entries.map { stringResource(it.label) },
+            selected = settings.audioSource.ordinal,
+            onSelect = { settings.audioSource = AudioSource.entries[it] },
+            onDismiss = onDismiss,
+        )
+        Opened.SURENESS -> ChoiceDialog(
+            title = stringResource(R.string.settings_sureness),
+            technical = stringResource(R.string.settings_threshold),
+            explanation = stringResource(R.string.summary_settings_threshold),
+            options = THRESHOLD_STEPS.map { stringResource(R.string.settings_threshold_value, it.toString()) },
+            selected = THRESHOLD_STEPS.indexOf(settings.threshold),
+            onSelect = { settings.threshold = THRESHOLD_STEPS[it] },
+            onDismiss = onDismiss,
+            perRow = 4,
+        )
+        Opened.LOW_SOUNDS -> ChoiceDialog(
+            title = stringResource(R.string.settings_low_sounds),
+            technical = stringResource(R.string.settings_highpass),
+            explanation = stringResource(R.string.summary_settings_highpass),
+            options = HIGH_PASS_STEPS.map { highPassText(it) },
+            selected = HIGH_PASS_STEPS.indexOf(settings.highPass),
+            onSelect = { settings.highPass = HIGH_PASS_STEPS[it] },
+            onDismiss = onDismiss,
+            perRow = 3,
+        )
+        Opened.LOCATION -> LocationDialog(settings, onDismiss)
+        Opened.BIRDS_ONLY -> onOff(R.string.ignore_non_birds, R.string.summary_ignore_non_birds, settings.ignoreNonBirds) { settings.ignoreNonBirds = it }
+        Opened.REPEATS -> onOff(R.string.list_repeats, R.string.summary_list_repeats, settings.listRepeats) { settings.listRepeats = it }
+        Opened.PHOTO -> onOff(R.string.photo_while_listening, R.string.summary_photo_while_listening, settings.photoWhileListening) { settings.photoWhileListening = it }
+        Opened.SAVE_WAV -> onOff(R.string.save_wav, R.string.summary_save_wav, settings.saveWav) { settings.saveWav = it }
+        Opened.SPECTROGRAM -> onOff(R.string.show_spectrogram, R.string.summary_show_spectrogram, settings.showSpectrogram) { settings.showSpectrogram = it }
+        Opened.BLUETOOTH -> onOff(R.string.bluetooth_connection, R.string.summary_bluetooth_connection, settings.bluetooth) { settings.bluetooth = it }
+        Opened.SHARE_PLACE -> onOff(R.string.share_place, R.string.summary_share_place, settings.sharePlace) { settings.sharePlace = it }
     }
 }
 
@@ -394,11 +338,10 @@ private fun ConfirmingRow(label: Int, armedLabel: Int, onConfirmed: () -> Unit) 
                     armed = true
                 }
             }
-            .padding(horizontal = 16.dp, vertical = 16.dp),
+            .padding(horizontal = 16.dp, vertical = 12.dp),
     ) {
-        TextMMD(
+        RowName(
             text = stringResource(if (armed) armedLabel else label),
-            style = MaterialTheme.typography.bodyLarge,
             fontWeight = if (armed) FontWeight.Bold else FontWeight.Normal,
         )
     }
@@ -426,17 +369,14 @@ private fun BarButton(@DrawableRes icon: Int, @StringRes description: Int, onCli
 }
 
 @Composable
-private fun ActionRow(label: String, onClick: () -> Unit, summary: String? = null) {
+private fun ActionRow(label: String, onClick: () -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            .padding(horizontal = 16.dp, vertical = 10.dp),
     ) {
-        TextMMD(text = label, style = MaterialTheme.typography.bodyLarge)
-        if (summary != null) {
-            TextMMD(text = summary, style = MaterialTheme.typography.labelSmall)
-        }
+        RowName(label)
     }
 }
 

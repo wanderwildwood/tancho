@@ -103,18 +103,6 @@ class Settings(context: Context) {
 
     val manualLocationIsValid: Boolean get() = isValidLocation(manualLocationValue)
 
-    fun cycleAudioSource() {
-        audioSource = audioSource.next()
-    }
-
-    fun cycleThreshold() {
-        threshold = THRESHOLD_STEPS.cycleFrom(threshold)
-    }
-
-    fun cycleHighPass() {
-        highPass = HIGH_PASS_STEPS.cycleFrom(highPass)
-    }
-
     /** Back to how it arrived. Location is left alone: it is where you are, not a setting. */
     fun reset() {
         prefs.edit()
@@ -184,8 +172,6 @@ enum class AudioSource(val value: Int, val label: Int) {
     MICROPHONE(1, R.string.source_microphone),
     VOICE_RECOGNITION(6, R.string.source_voicerecognition);
 
-    fun next(): AudioSource = entries[(ordinal + 1) % entries.size]
-
     companion object {
         fun of(value: Int?): AudioSource = entries.firstOrNull { it.value == value } ?: UNPROCESSED
     }
@@ -200,15 +186,10 @@ enum class AudioSource(val value: Int, val label: Int) {
  * stored by the old slider is rounded to the nearest of these on the way in, so a setting
  * made before this still means what it meant.
  */
-private val THRESHOLD_STEPS = listOf(10, 20, 30, 40, 50, 60, 70, 80)
-private val HIGH_PASS_STEPS = listOf(0, 100, 200, 300, 500, 1000)
+internal val THRESHOLD_STEPS = listOf(10, 20, 30, 40, 50, 60, 70, 80)
+internal val HIGH_PASS_STEPS = listOf(0, 100, 200, 300, 500, 1000)
 
 private fun List<Int>.nearestTo(value: Int): Int = minBy { abs(it - value) }
-
-private fun List<Int>.cycleFrom(value: Int): Int {
-    val index = withIndex().minBy { abs(it.value - value) }.index
-    return this[(index + 1) % size]
-}
 
 private val GPS_PAIR = Regex("""^-?\d+(\.\d+)?/-?\d+(\.\d+)?$""")
 

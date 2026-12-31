@@ -32,7 +32,7 @@
     <string name="summary_list_repeats">Einen immer wieder gehörten Vogel als eine Zeile für den Durchlauf auflisten oder als jeden Eintrag mit eigener Uhrzeit.</string>
     <string name="summary_settings_audiosource">Von welchem Mikrofoneingang aufgenommen wird. Unbearbeitet ist am rohesten und das, was die Erkennung erwartet.</string>
     <string name="summary_settings_threshold">Wie sicher die Erkennung sein muss, bevor ein Vogel notiert wird. Niedriger fängt mehr und liegt öfter falsch.</string>
-    <string name="summary_settings_highpass">Wirft vor dem Zuhören alles unterhalb dieser Tonhöhe weg, gegen Verkehr oder Wind. 0 lässt den Klang unangetastet.</string>
+    <string name="summary_settings_highpass">Wirft vor dem Zuhören alles unterhalb dieser Tonhöhe weg, gegen Verkehr oder Wind. Aus lässt den Klang unangetastet.</string>
     <string name="summary_bluetooth_connection">Nimmt den Ton von einem verbundenen Bluetooth-Mikrofon statt vom Telefon selbst.</string>
     <string name="summary_manual_location">Gibt einen festen Breiten- und Längengrad an, statt GPS zu nutzen. Damit fragt die App nie nach der Standortberechtigung.</string>
     <string name="photo_while_listening">Foto beim Zuhören</string>
@@ -67,7 +67,7 @@
     <string name="clear_recordings">Aufnahmen nur für diese Sitzung behalten</string>
     <string name="about">Über</string>
     <string name="close">Schließen</string>
-    <!-- The recogniser's threshold in settings. %1$s is a whole number from the list the row cycles through, e.g. 30 -->
+    <!-- The recogniser's threshold in settings. %1$s is a whole number from the list of choices, e.g. 30 -->
     <string name="settings_threshold_value">%1$s %%</string>
     <!-- The high-pass filter in settings. %1$s is a whole number of hertz, e.g. 200 -->
     <string name="settings_highpass_value">%1$s Hz</string>
@@ -148,4 +148,13 @@
     <string name="settings_dark">Dunkelmodus</string>
     <string name="page_arrow_previous">Vorherige Seite</string>
     <string name="page_arrow_next">Nächste Seite</string>
+    <string name="settings_microphone">Mikrofon</string>
+    <string name="settings_sureness">Wie sicher es sein muss</string>
+    <string name="settings_low_sounds">Tiefe Töne weglassen</string>
+    <string name="settings_low_sounds_warning">Tiefe Rufe können überhört werden</string>
+    <string name="settings_location">Ort</string>
+    <string name="settings_location_phone">Vom Telefon</string>
+    <string name="settings_off">Aus</string>
+    <string name="settings_on">Ein</string>
+    <string name="settings_explain">Erklärung lesen</string>
 </resources>
